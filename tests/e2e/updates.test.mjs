@@ -112,6 +112,10 @@ test('closing the tab or disconnecting stops it, and saved data stays', async ()
   await press('Disconnect Steam');
   for (let i = 0; i < 60 && (await tabs()).length; i++) await sleep(50);
   assert.deepEqual(await tabs(), []);
+  // The stopped update needs a moment to end. Connecting again before that would mix up the two.
+  const busy = async () => (await (await x.worker()).evaluate(() => chrome.storage.session.get('running'))).running;
+  for (let i = 0; i < 300 && (await busy()); i++) await sleep(50);
+  assert.equal(await busy(), undefined);
   const now = await x.stored();
   assert.equal(now.settings.auto.steam, false); assert.equal(now.settings.sync.steam, undefined);
   assert.equal(now.data.purchases.length, count);
