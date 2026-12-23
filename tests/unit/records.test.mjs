@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { quick } from '../quick.mjs';
 import { readHistory, readLicenses, readWishlist, readGame, mergePurchases, mergeOwned, mergeWishes, lowest, kindOf } from '../../extension/lib/records.js';
 import { games, findOwned, spending, currencies } from '../../extension/lib/library.js';
 
@@ -148,14 +149,13 @@ test('game page: price must agree with the one shown', () => {
 
 test('5,000 rows are read and merged quickly', async () => {
   const raw = Array.from({ length: 5000 }, (_, i) => row({ order: String(10 ** 9 + i), items: [{ name: `Game number ${i}` }] }));
-  const t = performance.now();
-  const { rows } = await readHistory(raw, ctx);
-  const all = mergePurchases(mergePurchases([], rows).all, rows).all;
-  const g = games(all, []);
-  findOwned('Game number 4999', g);
-  const ms = performance.now() - t;
-  assert.equal(g.length, 5000);
-  assert.ok(ms < 3000, `${Math.round(ms)} ms`);
+  await quick(3000, async () => {
+    const { rows } = await readHistory(raw, ctx);
+    const all = mergePurchases(mergePurchases([], rows).all, rows).all;
+    const g = games(all, []);
+    findOwned('Game number 4999', g);
+    assert.equal(g.length, 5000);
+  });
 });
 
 test('one order number with several rows keeps every row', async () => {
@@ -210,12 +210,10 @@ test('importing a backup keeps your own prices and names', () => {
   assert.deepEqual(m.all[0].points.map((p) => p.amount), [700, 500]);
 });
 
-test('40,000 games and thousands of corrections stay quick to search', () => {
+test('40,000 games and thousands of corrections stay quick to search', async () => {
   const list = games(Array.from({ length: 40000 }, (_, i) => ({ ref: null, match: String(i), store: 'steam', date: '2024-01-01', kind: 'purchase', items: [{ name: `Game ${i}` }], amount: 1, cur: 'INR' })), []);
   const rules = Array.from({ length: 50000 }, (_, i) => ({ page: 'game5', own: `x${i}`, same: true, label: '' }));
-  const t = performance.now();
-  for (let i = 0; i < 20; i++) findOwned('Game 5', list, rules);
-  assert.ok(performance.now() - t < 1500, `${Math.round(performance.now() - t)} ms`);
+  await quick(1500, () => { for (let i = 0; i < 20; i++) findOwned('Game 5', list, rules); });
 });
 
 test('reading the same order in another language never doubles it', async () => {
@@ -253,9 +251,7 @@ test('a refund mark goes to the right game when the order of the items changes',
   assert.deepEqual(marks([R('A'), { name: 'A' }], [{ name: 'A' }, R('A')]), [true, false]);
 });
 
-test('50,000 equal rows merge quickly', () => {
+test('50,000 equal rows merge quickly', async () => {
   const rows = () => Array.from({ length: 50000 }, () => ({ ref: null, match: 'm', store: 'steam', date: '2024-06-01', kind: 'purchase', items: [{ name: 'A' }], amount: 1, cur: 'INR' }));
-  const t = performance.now();
-  assert.equal(mergePurchases(rows(), rows()).added.length, 0);
-  assert.ok(performance.now() - t < 2000, `${Math.round(performance.now() - t)} ms`);
+  await quick(2000, () => assert.equal(mergePurchases(rows(), rows()).added.length, 0));
 });

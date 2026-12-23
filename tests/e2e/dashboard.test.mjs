@@ -1,5 +1,6 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { quick } from '../quick.mjs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -38,9 +39,9 @@ test('installed with no access to any website', async () => {
 test('3,000 purchases open, search and page quickly', async () => {
   await x.put(lib(Array.from({ length: 3000 }, (_, i) => buy(i))));
   for (const [view, sign] of [['#overview', 'you spent'], ['#library', '3,000 games'], ['#purchases', '3,000 transactions']]) {
-    const t = Date.now();
-    await go(view); await waitText(d, sign);
-    assert.ok(Date.now() - t < 2500, `${view} took ${Date.now() - t} ms`);
+    await quick(2500, async () => {
+      await go(view); await waitText(d, sign);
+    }, view);
   }
   assert.equal(await d.$$eval('tbody tr', (r) => r.length), 200);
   await click(d, 'Show more (2,800 left)');
