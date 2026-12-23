@@ -81,9 +81,16 @@ export async function start(opts = {}) {
       const isPopup = (t) => t.url() === `chrome-extension://${id}/popup.html`;
       for (const old of browser.targets().filter(isPopup)) await (await old.asPage()).close().catch(() => {});
       const extension = (await browser.extensions()).get(id);
-      const next = browser.waitForTarget(isPopup, { timeout: 8000 });
-      await extension.triggerAction(page);
-      const popup = await (await next).asPage();
+      // Right after Chrome starts on a slow computer, a click on the icon can open nothing. Then click again.
+      let found = null;
+      for (let i = 0; i < 3 && !found; i++) {
+        const next = browser.waitForTarget(isPopup, { timeout: 8000 }).catch(() => null);
+        await page.bringToFront();
+        await extension.triggerAction(page);
+        found = await next;
+      }
+      if (!found) throw new Error('The popup did not open after three clicks');
+      const popup = await found.asPage();
       watch(popup);
       await popup.waitForSelector('main > *');
       return popup;
