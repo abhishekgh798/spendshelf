@@ -91,6 +91,9 @@ export async function start(opts = {}) {
       }
       if (!found) throw new Error('The popup did not open after three clicks');
       const popup = await found.asPage();
+      // Chrome closes a popup by itself when it loses focus. Closing it again is then no failure.
+      const close = popup.close.bind(popup);
+      popup.close = () => close().catch((e) => { if (!/No target with given id|Target closed|Session closed/.test(String(e))) throw e; });
       watch(popup);
       await popup.waitForSelector('main > *');
       return popup;
