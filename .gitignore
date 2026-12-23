@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.cache/
+*.log
+.env*
+.DS_Store
+Thumbs.db
+# Never commit real exports from the extension
+spendshelf-*.csv
+spendshelf-*.json

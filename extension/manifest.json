@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Spendshelf: game library and spending for Steam",
+  "short_name": "Spendshelf",
+  "version": "1.2.0",
+  "description": "See the PC games you bought on Steam, what you spent, and if you already own a game. Your data stays on your computer.",
+  "minimum_chrome_version": "120",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_title": "Spendshelf",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "options_page": "dashboard.html",
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["https://store.steampowered.com/*"],
+  "incognito": "not_allowed",
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  }
+}

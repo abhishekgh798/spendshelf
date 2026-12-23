@@ -1,0 +1,17 @@
+name: Something is wrong
+description: A page is not read correctly, or something else does not work
+body:
+  - type: markdown
+    attributes:
+      value: "**This is public.** Don't post your purchase history, order numbers, account name, or pictures of them."
+  - type: input
+    id: page
+    attributes: { label: Which page, and which version (Chrome Web Store or GitHub), placeholder: "Steam purchase history, in German" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, and what did you expect }
+    validations: { required: true }
+  - type: textarea
+    id: details
+    attributes: { label: "Details from “Copy details for a bug report”", render: json }

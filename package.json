@@ -1,0 +1,28 @@
+{
+  "name": "spendshelf",
+  "version": "1.2.0",
+  "private": true,
+  "description": "A private record of the PC games you own and what you spent, kept on your own computer.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "types": "tsc -p tsconfig.json",
+    "rules": "node scripts/check-rules.mjs",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:browser": "node --test --test-concurrency=2 \"tests/e2e/*.test.mjs\"",
+    "test:store": "node scripts/build-store.mjs --test",
+    "check": "npm run types && npm run rules && node scripts/build-docs.mjs --check && npm test && npm run test:browser && npm run test:store",
+    "zip": "node scripts/make-zip.mjs",
+    "docs": "node scripts/build-docs.mjs",
+    "sample": "node scripts/make-sample.mjs",
+    "pictures": "node scripts/make-pictures.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "puppeteer": "26.3.0",
+    "typescript": "7.1.2"
+  }
+}
