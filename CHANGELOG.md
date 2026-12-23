@@ -1,5 +1,9 @@
 # Changes
 
+## 1.2.1
+
+- If the browser has taken away Spendshelf's access to Steam, the overview now says so, and “Update Steam now” asks for it again. Before, the button did nothing. (GitHub version only.)
+
 ## 1.2.0
 
 The first version made for publishing.

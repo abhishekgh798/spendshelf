@@ -6,7 +6,7 @@ import { update } from './lib/store.js';
 import { STORE_NAMES, SYNC_SITES } from './lib/pages.js';
 import { currencyName } from './lib/money.js';
 import { formatDate, today } from './lib/dates.js';
-import { ask } from './lib/sync.js';
+import { ask, allowed } from './lib/sync.js';
 import { render, dialog, failed, giveBack } from './dashboard.js';
 
 /** @typedef {import('./lib/store.js').Settings} Settings */
@@ -14,10 +14,13 @@ import { render, dialog, failed, giveBack } from './dashboard.js';
 
 /** The automatic update going on now. @type {{ store: Store, title: string, rows: number, at: number } | null} */
 let running = null;
-/** Looks up whether an update is going on. */
+/** Whether the browser still lets Spendshelf open the store. Without that, no update can run. */
+let access = true;
+/** Looks up whether an update is going on, and whether one can. */
 export async function checkRunning() {
   const live = /** @type {any} */ ((await chrome.storage.session.get('running')).running);
   running = live && Date.now() - live.at < 90000 ? live : null; // older means Chrome stopped it
+  access = await allowed('steam');
 }
 chrome.storage.session.onChanged.addListener((changes) => {
   if (!changes.running || document.querySelector('dialog[open]')) return;
@@ -38,14 +41,21 @@ export function connections(settings) {
     h('ul', { class: 'steps', id: 'stores' }, .../** @type {Store[]} */ (['steam']).map((s) => {
       const on = settings.auto[s];
       const busy = running?.store === s;
-      return h('li', {}, h('span', { class: 'tick', 'aria-hidden': 'true' }, on && settings.sync[s]?.state === 'ok' ? '✓' : '○'),
+      return h('li', {}, h('span', { class: 'tick', 'aria-hidden': 'true' }, on && access && settings.sync[s]?.state === 'ok' ? '✓' : '○'),
         h('span', {}, h('b', {}, STORE_NAMES[s]), h('br'), h('span', { class: 'small muted', role: 'status', id: `status-${s}` }, on ? progress(s, settings) : `Not connected. Connect once, and your ${ABOUT[s].lists} stay up to date.`), ...(on ? currencyQuestions(s, settings) : [])),
         h('span', { class: 'row' },
           !on && button(`Connect ${STORE_NAMES[s]}`, () => askConnect(s), 'main'),
-          on && !busy && settings.sync[s]?.state === 'signin' && h('a', { class: 'btn main', href: ABOUT[s].home, target: '_blank', rel: 'noopener' }, `Sign in to ${STORE_NAMES[s]}`),
-          on && !busy && button(`Update ${STORE_NAMES[s]} now`, () => { ask(s).catch(failed); }),
+          on && access && !busy && settings.sync[s]?.state === 'signin' && h('a', { class: 'btn main', href: ABOUT[s].home, target: '_blank', rel: 'noopener' }, `Sign in to ${STORE_NAMES[s]}`),
+          on && !busy && button(`Update ${STORE_NAMES[s]} now`, () => { updateNow(s).catch(failed); }),
           on && button(`Disconnect ${STORE_NAMES[s]}`, () => disconnect(s), 'quiet')));
     })));
+}
+
+/** @param {Store} store */
+async function updateNow(store) {
+  // Asks only if access is missing. Must be called directly from the click, or Chrome refuses to ask.
+  if (await chrome.permissions.request({ origins: SYNC_SITES[store] })) await ask(store);
+  await render();
 }
 
 /** @param {{ title: string, rows: number }} now */
@@ -56,6 +66,7 @@ function progress(s, settings) {
   if (running?.store === s) return reading(running);
   const r = settings.sync[s];
   const name = STORE_NAMES[s];
+  if (!access) return `Not updating: your browser no longer lets Spendshelf open ${name}. Press “Update ${name} now”, then choose Allow. Your saved data is safe.`;
   if (!r) return 'Connected. The first update starts in a moment.';
   const day = new Date(r.at);
   const when = `${day.toLocaleDateString() === new Date().toLocaleDateString() ? 'today' : `on ${formatDate(today(day))}`} at ${day.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;

@@ -133,6 +133,27 @@ test('a window left open after "Delete all data" cannot save again', async () =>
   await popup.close(); await page.close();
 });
 
+test('when the browser has taken away access to Steam, the page says so and the button asks for it', { skip: !existsSync(path.join(EXTENSION, 'stores.js')) }, async () => {
+  const at = Date.now() - 3600000;
+  await x.put(lib([buy(1)]));
+  await (await x.worker()).evaluate((s) => chrome.storage.local.set({ settings: s }), { ...settings, auto: { steam: true }, sync: { steam: { at, full: at, state: 'ok', added: 3, unread: 0, short: false, ask: [], tries: 0 } } });
+  const p = await x.dashboard();
+  await waitText(p, 'your browser no longer lets Spendshelf open Steam');
+  // No program can press Allow in Chrome's own question, so the answers are played here.
+  await p.evaluate(() => { globalThis.asked = []; globalThis.answer = false; chrome.permissions.request = async (o) => { globalThis.asked.push(o); return globalThis.answer; }; });
+  const want = () => p.evaluate(async () => (await chrome.storage.session.get('want')).want?.store);
+  await click(p, 'Update Steam now');
+  await sleep(300);
+  assert.deepEqual(await p.evaluate(() => globalThis.asked), [{ origins: ['https://store.steampowered.com/*'] }]);
+  assert.notEqual(await want(), 'steam', 'refused, so nothing is started');
+  await waitText(p, 'your browser no longer lets Spendshelf open Steam');
+  await p.evaluate(() => { globalThis.answer = true; chrome.permissions.contains = async () => true; });
+  await click(p, 'Update Steam now');
+  await waitText(p, 'Updated today');
+  assert.equal(await want(), 'steam');
+  await p.close();
+});
+
 test('a library from before 1.2 keeps its Epic items, but not its Epic settings', async () => {
   const old = { consent: settings.consent, auto: { steam: false, epic: true }, warn: { steam: false, epic: true }, sync: { epic: { at: 1, full: 1, state: 'ok', added: 0, unread: 2, short: false, ask: [{ symbol: '$', options: ['USD', 'MXN'] }] } }, symbols: { steam: {}, epic: { $: 'USD' } } };
   const one = [buy(1), buy(3)]; // one from each store
